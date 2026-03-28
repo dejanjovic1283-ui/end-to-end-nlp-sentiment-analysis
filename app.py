@@ -108,6 +108,8 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+st.caption("⚙️ Model: TF-IDF + Logistic Regression • Tuned with GridSearchCV")
+
 st.markdown("""
 <div class="info-box">
 <b>Model components</b>
@@ -149,32 +151,49 @@ if predict_clicked:
 
         confidence = max(probabilities) * 100
 
+        # Confidence level
+        if confidence > 85:
+            confidence_level = "High"
+        elif confidence > 60:
+            confidence_level = "Medium"
+        else:
+            confidence_level = "Low"
+
         st.session_state.history.append({
             "text": review_text,
             "prediction": "Positive" if prediction == 1 else "Negative",
-            "confidence": f"{confidence:.2f}%"
+            "confidence": f"{confidence:.2f}%",
+            "confidence_level": confidence_level
         })
 
         st.markdown('<div class="section-title">🎯 Prediction Result</div>', unsafe_allow_html=True)
 
-        col1, col2 = st.columns([1, 1])
+        kpi1, kpi2 = st.columns(2)
 
-        with col1:
+        with kpi1:
             if prediction == 1:
-                st.success("Positive 😊 — The model is confident this review expresses a positive sentiment.")
+                st.success("Positive 😊")
             else:
-                st.error("Negative 😡 — The model is confident this review expresses a negative sentiment.")
+                st.error("Negative 😡")
 
-        with col2:
-            st.markdown(
-                f"""
-                <div class="confidence-box">
-                    <div class="confidence-label">Confidence</div>
-                    <div class="confidence-value">{confidence:.2f}%</div>
-                </div>
-                """,
-                unsafe_allow_html=True
+        with kpi2:
+            st.metric(
+                label="Confidence",
+                value=f"{confidence:.2f}%",
+                delta=confidence_level
             )
+
+        if prediction == 1:
+            st.success("The model is confident this review expresses a positive sentiment.")
+        else:
+            st.error("The model is confident this review expresses a negative sentiment.")
+
+        if confidence > 90:
+            st.success("Model confidence status: Very strong")
+        elif confidence > 70:
+            st.info("Model confidence status: Moderate")
+        else:
+            st.warning("Model confidence status: Low")
 
         st.progress(confidence / 100)
 
@@ -210,16 +229,18 @@ with col3:
         st.write(example_positive)
         if st.button("Test Positive Example", use_container_width=True):
             pred, prob = predict_sentiment(example_positive)
+            conf = max(prob) * 100
             st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
-            st.metric("Confidence", f"{max(prob) * 100:.2f}%")
+            st.metric("Confidence", f"{conf:.2f}%")
 
 with col4:
     with st.expander("Show Negative Example"):
         st.write(example_negative)
         if st.button("Test Negative Example", use_container_width=True):
             pred, prob = predict_sentiment(example_negative)
+            conf = max(prob) * 100
             st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
-            st.metric("Confidence", f"{max(prob) * 100:.2f}%")
+            st.metric("Confidence", f"{conf:.2f}%")
 
 # -----------------------------
 # History section
@@ -232,13 +253,15 @@ if len(st.session_state.history) == 0:
 else:
     for item in reversed(st.session_state.history):
         st.markdown(f"""
-        **Review:** {item['text'][:120]}{'...' if len(item['text']) > 120 else ''}
+🔹 **Review:** {item['text'][:100]}{'...' if len(item['text']) > 100 else ''}
 
-        **Prediction:** {item['prediction']}
+➡️ **Prediction:** {item['prediction']}
 
-        **Confidence:** {item['confidence']}
-        ---
-        """)
+📊 **Confidence:** {item['confidence']}
+
+🏷️ **Confidence Level:** {item['confidence_level']}
+---
+""")
 
 # -----------------------------
 # Footer

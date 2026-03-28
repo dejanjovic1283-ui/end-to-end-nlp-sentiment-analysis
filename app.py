@@ -1,5 +1,6 @@
 import streamlit as st
 import joblib
+import pandas as pd
 
 st.set_page_config(
     page_title="IMDB Sentiment Analysis",
@@ -46,24 +47,32 @@ review_text = st.text_area(
     placeholder="Write your review here..."
 )
 
-st.caption("Enter one review at a time.")
+st.caption("Please enter a single movie review for the most accurate prediction.")
+
 if st.button("Predict Sentiment"):
     if review_text.strip() == "":
         st.warning("Please enter a review before making a prediction.")
     else:
         prediction, probabilities = predict_sentiment(review_text)
+        confidence = max(probabilities) * 100
 
-        st.subheader("Prediction Result")
+        st.subheader("🎯 Prediction Result")
+
         if prediction == 1:
             st.success("Positive 😊")
-            st.write(f"Confidence: {probabilities[1]:.2%}")
         else:
             st.error("Negative 😡")
-            st.write(f"Confidence: {probabilities[0]:.2%}")
 
-        st.subheader("Prediction Probabilities")
-        st.write(f"Negative: {probabilities[0]:.2%}")
-        st.write(f"Positive: {probabilities[1]:.2%}")
+        st.metric("Confidence", f"{confidence:.2f}%")
+
+        st.subheader("📊 Prediction Probabilities")
+
+        proba_df = pd.DataFrame({
+            "Sentiment": ["Negative", "Positive"],
+            "Probability": [probabilities[0], probabilities[1]]
+        })
+
+        st.bar_chart(proba_df.set_index("Sentiment"))
 
 st.markdown("---")
 st.subheader("Example Reviews")
@@ -72,6 +81,7 @@ example_positive = (
     "This movie was absolutely amazing. "
     "The acting was fantastic and the story was emotional and engaging."
 )
+
 example_negative = (
     "This was one of the worst films I have ever watched. "
     "It was boring, slow, and poorly written."
@@ -82,14 +92,14 @@ with st.expander("Show Positive Example"):
     if st.button("Test Positive Example"):
         pred, prob = predict_sentiment(example_positive)
         st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
-        st.write(f"Confidence: {max(prob):.2%}")
+        st.metric("Confidence", f"{max(prob) * 100:.2f}%")
 
 with st.expander("Show Negative Example"):
     st.write(example_negative)
     if st.button("Test Negative Example"):
         pred, prob = predict_sentiment(example_negative)
         st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
-        st.write(f"Confidence: {max(prob):.2%}")
+        st.metric("Confidence", f"{max(prob) * 100:.2f}%")
 
 st.markdown("---")
 st.caption("Built by Dejan Jović using Streamlit, scikit-learn, and an IMDB sentiment model.")

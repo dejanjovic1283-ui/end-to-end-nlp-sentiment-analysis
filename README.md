@@ -1,3 +1,7 @@
+## 🌐 Live Demo
+
+https://imdb-sentiment-dejan.streamlit.app
+
 # 🎬 IMDB Sentiment Analysis (NLP)
 
 This project demonstrates a professional Natural Language Processing (NLP) workflow for sentiment analysis using IMDB movie reviews.

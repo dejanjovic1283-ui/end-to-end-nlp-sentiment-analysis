@@ -46,6 +46,7 @@ review_text = st.text_area(
     placeholder="Write your review here..."
 )
 
+st.caption("Enter one review at a time.")
 if st.button("Predict Sentiment"):
     if review_text.strip() == "":
         st.warning("Please enter a review before making a prediction.")

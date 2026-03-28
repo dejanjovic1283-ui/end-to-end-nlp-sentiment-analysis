@@ -5,9 +5,67 @@ import pandas as pd
 st.set_page_config(
     page_title="IMDB Sentiment Analysis",
     page_icon="🎬",
-    layout="centered"
+    layout="wide"
 )
 
+# -----------------------------
+# Custom styling
+# -----------------------------
+st.markdown("""
+    <style>
+    .main-title {
+        font-size: 42px;
+        font-weight: 800;
+        margin-bottom: 10px;
+    }
+    .subtitle {
+        font-size: 18px;
+        color: #555;
+        margin-bottom: 20px;
+    }
+    .section-title {
+        font-size: 28px;
+        font-weight: 700;
+        margin-top: 20px;
+        margin-bottom: 10px;
+    }
+    .info-box {
+        padding: 18px;
+        border-radius: 14px;
+        background-color: #f7f9fc;
+        border: 1px solid #e6eaf0;
+        margin-bottom: 15px;
+    }
+    .confidence-box {
+        padding: 24px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #f5f7fa, #e4ecf7);
+        border: 1px solid #d9e3f0;
+        text-align: center;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    }
+    .confidence-value {
+        font-size: 38px;
+        font-weight: 800;
+        color: #1f2937;
+    }
+    .confidence-label {
+        font-size: 16px;
+        color: #6b7280;
+        margin-bottom: 8px;
+    }
+    .footer {
+        text-align: center;
+        color: #777;
+        font-size: 14px;
+        margin-top: 30px;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+# -----------------------------
+# Load model
+# -----------------------------
 @st.cache_resource
 def load_model():
     return joblib.load("imdb_sentiment_model.pkl")
@@ -19,27 +77,41 @@ def predict_sentiment(text: str):
     probabilities = model.predict_proba([text])[0]
     return prediction, probabilities
 
-st.title("🎬 IMDB Sentiment Analysis App")
-st.subheader("Predict whether a movie review is positive or negative")
+# -----------------------------
+# Sidebar
+# -----------------------------
+with st.sidebar:
+    st.markdown("## About the Project")
+    st.write("**Project:** IMDB Sentiment Analysis")
+    st.write("**Task:** Binary sentiment classification")
+    st.write("**Model:** TF-IDF + Logistic Regression")
+    st.write("**Framework:** scikit-learn")
+    st.write("**Deployment:** Streamlit")
 
-st.write(
-    """
-    This application uses a trained NLP machine learning pipeline
-    to classify IMDB movie reviews as positive or negative.
-
-    **Model components**
-    - TF-IDF Vectorizer
-    - Logistic Regression
-    - GridSearchCV tuning
-    """
+# -----------------------------
+# Header
+# -----------------------------
+st.markdown('<div class="main-title">🎬 IMDB Sentiment Analysis App</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="subtitle">A deployed NLP application that predicts whether a movie review is positive or negative.</div>',
+    unsafe_allow_html=True
 )
 
-st.sidebar.header("About the Project")
-st.sidebar.write("Project: IMDB Sentiment Analysis")
-st.sidebar.write("Task: Binary sentiment classification")
-st.sidebar.write("Model: TF-IDF + Logistic Regression")
-st.sidebar.write("Framework: scikit-learn")
-st.sidebar.write("Deployment: Streamlit")
+st.markdown("""
+<div class="info-box">
+<b>Model components</b>
+<ul>
+<li>TF-IDF Vectorizer</li>
+<li>Logistic Regression</li>
+<li>GridSearchCV tuning</li>
+</ul>
+</div>
+""", unsafe_allow_html=True)
+
+# -----------------------------
+# Input section
+# -----------------------------
+st.markdown('<div class="section-title">📝 Enter a Review</div>', unsafe_allow_html=True)
 
 review_text = st.text_area(
     "Enter a movie review:",
@@ -49,23 +121,42 @@ review_text = st.text_area(
 
 st.caption("Please enter a single movie review for the most accurate prediction.")
 
-if st.button("Predict Sentiment"):
+predict_clicked = st.button("Predict Sentiment", use_container_width=True)
+
+# -----------------------------
+# Prediction section
+# -----------------------------
+if predict_clicked:
     if review_text.strip() == "":
         st.warning("Please enter a review before making a prediction.")
     else:
-        prediction, probabilities = predict_sentiment(review_text)
+        with st.spinner("Analyzing sentiment..."):
+            prediction, probabilities = predict_sentiment(review_text)
+
         confidence = max(probabilities) * 100
 
-        st.subheader("🎯 Prediction Result")
+        st.markdown('<div class="section-title">🎯 Prediction Result</div>', unsafe_allow_html=True)
 
-        if prediction == 1:
-            st.success("Positive 😊")
-        else:
-            st.error("Negative 😡")
+        col1, col2 = st.columns([1, 1])
 
-        st.metric("Confidence", f"{confidence:.2f}%")
+        with col1:
+            if prediction == 1:
+                st.success("Positive 😊")
+            else:
+                st.error("Negative 😡")
 
-        st.subheader("📊 Prediction Probabilities")
+        with col2:
+            st.markdown(
+                f"""
+                <div class="confidence-box">
+                    <div class="confidence-label">Confidence</div>
+                    <div class="confidence-value">{confidence:.2f}%</div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+        st.markdown('<div class="section-title">📊 Prediction Probabilities</div>', unsafe_allow_html=True)
 
         proba_df = pd.DataFrame({
             "Sentiment": ["Negative", "Positive"],
@@ -74,32 +165,43 @@ if st.button("Predict Sentiment"):
 
         st.bar_chart(proba_df.set_index("Sentiment"))
 
+# -----------------------------
+# Example section
+# -----------------------------
 st.markdown("---")
-st.subheader("Example Reviews")
+st.markdown('<div class="section-title">💡 Example Reviews</div>', unsafe_allow_html=True)
 
 example_positive = (
-    "This movie was absolutely amazing. "
-    "The acting was fantastic and the story was emotional and engaging."
+    "This movie was absolutely amazing. The acting was fantastic and the story was emotional and engaging."
 )
 
 example_negative = (
-    "This was one of the worst films I have ever watched. "
-    "It was boring, slow, and poorly written."
+    "This was one of the worst films I have ever watched. It was boring, slow, and poorly written."
 )
 
-with st.expander("Show Positive Example"):
-    st.write(example_positive)
-    if st.button("Test Positive Example"):
-        pred, prob = predict_sentiment(example_positive)
-        st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
-        st.metric("Confidence", f"{max(prob) * 100:.2f}%")
+col3, col4 = st.columns(2)
 
-with st.expander("Show Negative Example"):
-    st.write(example_negative)
-    if st.button("Test Negative Example"):
-        pred, prob = predict_sentiment(example_negative)
-        st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
-        st.metric("Confidence", f"{max(prob) * 100:.2f}%")
+with col3:
+    with st.expander("Show Positive Example"):
+        st.write(example_positive)
+        if st.button("Test Positive Example", use_container_width=True):
+            pred, prob = predict_sentiment(example_positive)
+            st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
+            st.metric("Confidence", f"{max(prob) * 100:.2f}%")
 
+with col4:
+    with st.expander("Show Negative Example"):
+        st.write(example_negative)
+        if st.button("Test Negative Example", use_container_width=True):
+            pred, prob = predict_sentiment(example_negative)
+            st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
+            st.metric("Confidence", f"{max(prob) * 100:.2f}%")
+
+# -----------------------------
+# Footer
+# -----------------------------
 st.markdown("---")
-st.caption("Built by Dejan Jović using Streamlit, scikit-learn, and an IMDB sentiment model.")
+st.markdown(
+    '<div class="footer">Built by Dejan Jović • NLP • Machine Learning • Streamlit</div>',
+    unsafe_allow_html=True
+)

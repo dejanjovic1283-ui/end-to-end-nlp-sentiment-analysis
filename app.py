@@ -9,6 +9,12 @@ st.set_page_config(
 )
 
 # -----------------------------
+# Session state
+# -----------------------------
+if "history" not in st.session_state:
+    st.session_state.history = []
+
+# -----------------------------
 # Custom styling
 # -----------------------------
 st.markdown("""
@@ -88,6 +94,11 @@ with st.sidebar:
     st.write("**Framework:** scikit-learn")
     st.write("**Deployment:** Streamlit")
 
+    st.markdown("## ⚙️ Actions")
+    if st.button("Clear History", use_container_width=True):
+        st.session_state.history = []
+        st.success("History cleared.")
+
 # -----------------------------
 # Header
 # -----------------------------
@@ -121,6 +132,9 @@ review_text = st.text_area(
 
 st.caption("Please enter a single movie review for the most accurate prediction.")
 
+if review_text:
+    st.info("Input detected. Ready for prediction.")
+
 predict_clicked = st.button("Predict Sentiment", use_container_width=True)
 
 # -----------------------------
@@ -130,10 +144,16 @@ if predict_clicked:
     if review_text.strip() == "":
         st.warning("Please enter a review before making a prediction.")
     else:
-        with st.spinner("Analyzing sentiment..."):
+        with st.spinner("Analyzing text and extracting sentiment patterns..."):
             prediction, probabilities = predict_sentiment(review_text)
 
         confidence = max(probabilities) * 100
+
+        st.session_state.history.append({
+            "text": review_text,
+            "prediction": "Positive" if prediction == 1 else "Negative",
+            "confidence": f"{confidence:.2f}%"
+        })
 
         st.markdown('<div class="section-title">🎯 Prediction Result</div>', unsafe_allow_html=True)
 
@@ -141,9 +161,9 @@ if predict_clicked:
 
         with col1:
             if prediction == 1:
-                st.success("Positive 😊")
+                st.success("Positive 😊 — The model is confident this review expresses a positive sentiment.")
             else:
-                st.error("Negative 😡")
+                st.error("Negative 😡 — The model is confident this review expresses a negative sentiment.")
 
         with col2:
             st.markdown(
@@ -155,6 +175,10 @@ if predict_clicked:
                 """,
                 unsafe_allow_html=True
             )
+
+        st.progress(confidence / 100)
+
+        st.caption("⚠️ Note: Predictions are based on statistical patterns and may not always reflect true sentiment.")
 
         st.markdown('<div class="section-title">📊 Prediction Probabilities</div>', unsafe_allow_html=True)
 
@@ -196,6 +220,25 @@ with col4:
             pred, prob = predict_sentiment(example_negative)
             st.success("Prediction: Positive 😊" if pred == 1 else "Prediction: Negative 😡")
             st.metric("Confidence", f"{max(prob) * 100:.2f}%")
+
+# -----------------------------
+# History section
+# -----------------------------
+st.markdown("---")
+st.markdown('<div class="section-title">🧠 Prediction History</div>', unsafe_allow_html=True)
+
+if len(st.session_state.history) == 0:
+    st.info("No predictions yet.")
+else:
+    for item in reversed(st.session_state.history):
+        st.markdown(f"""
+        **Review:** {item['text'][:120]}{'...' if len(item['text']) > 120 else ''}
+
+        **Prediction:** {item['prediction']}
+
+        **Confidence:** {item['confidence']}
+        ---
+        """)
 
 # -----------------------------
 # Footer
